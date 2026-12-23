@@ -35,7 +35,7 @@ const envSchema = z.object({
   SMS_PROVIDER_USERNAME: z.string().min(1).optional(),
   SMS_PROVIDER_API_KEY: z.string().min(8).optional(),
   SMS_PROVIDER_SENDER: z.string().min(2).optional(),
-  SMS_PROVIDER_OTP_TEMPLATE: z.string().min(2).optional(),
+  SMS_PROVIDER_OTP_TEMPLATE: z.string().min(2).default("557502"),
   PAYMENT_PROVIDER_MODE: z.enum(["disabled", "sandbox", "real"]).default("sandbox"),
   PAYMENT_PROVIDER_BASE_URL: z.string().url().optional(),
   PAYMENT_PROVIDER_MERCHANT_ID: z.string().min(2).optional(),

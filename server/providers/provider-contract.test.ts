@@ -5,7 +5,7 @@ import { ProviderHttpClient } from "./http-client.js";
 import { redactProviderData, sanitizeProviderPayload } from "./redaction.js";
 import { buildProviderStubServer } from "./testing/stub-server.js";
 import { verifyPaymentContract, verifySmsContract, verifyTravelContract } from "./testing/contract-kit.js";
-import { config } from "../config.js";
+import { config, parseConfig } from "../config.js";
 
 describe("provider contract kit", () => {
   const registry = createProviderRegistry();
@@ -47,18 +47,25 @@ describe("provider activation", () => {
     expect(JSON.stringify(await registry.status())).not.toContain("SECRET");
   });
   it("fails closed when real configuration is incomplete", () => {
-    expect(() => createProviderRegistry({ ...config, SMS_PROVIDER_MODE: "real", SMS_PROVIDER: "vendor" })).toThrow("missing required configuration");
+    const configWithoutCredentials = parseConfig({
+      NODE_ENV: "test",
+      SMS_PROVIDER: "melipayamak",
+      SMS_PROVIDER_MODE: "real",
+      SMS_PROVIDER_BASE_URL: "https://rest.payamak-panel.com/api/SendSMS/",
+    });
+    expect(() => createProviderRegistry(configWithoutCredentials)).toThrow("SMS_PROVIDER_USERNAME, SMS_PROVIDER_API_KEY");
   });
-  it("activates the Melipayamak adapter only with complete real configuration", async () => {
-    const registry = createProviderRegistry({
-      ...config,
+  it("activates the Melipayamak adapter with the default OTP template and real credentials", async () => {
+    const configWithMelipayamak = parseConfig({
+      NODE_ENV: "test",
       SMS_PROVIDER: "melipayamak",
       SMS_PROVIDER_MODE: "real",
       SMS_PROVIDER_BASE_URL: "https://rest.payamak-panel.com/api/SendSMS/",
       SMS_PROVIDER_USERNAME: "test-user",
       SMS_PROVIDER_API_KEY: "test-api-key",
-      SMS_PROVIDER_OTP_TEMPLATE: "557502",
     });
+    expect(configWithMelipayamak.SMS_PROVIDER_OTP_TEMPLATE).toBe("557502");
+    const registry = createProviderRegistry(configWithMelipayamak);
     expect(registry.sms.name).toBe("melipayamak");
     expect((await registry.status()).find((entry) => entry.key === "sms")).toMatchObject({ adapter: "melipayamak", lifecycle: "READY", enabled: true });
   });
