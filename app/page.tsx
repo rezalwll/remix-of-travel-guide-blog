@@ -235,7 +235,7 @@ export default function HomePage() {
         <div className="container-page">
           <PromoBanner
             href="/flights/tehran-to-istanbul"
-            asset={photoLibrary.greece}
+            asset={photoLibrary.istanbul}
             title="استانبول، دو قاره در یک سفر"
             description="فرودگاه مقصد، محلهٔ اقامت و شرایط ورود را پیش از خرید بررسی کن."
             cta="راهنمای مسیر تهران به استانبول"

@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import ResponsivePhoto from "@/components/media/ResponsivePhoto";
 import { MessageCircleMore, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import SupportAssistantPanel from "@/components/next/SupportAssistantPanel";
@@ -255,12 +255,11 @@ export default function SupportAirplaneMascot() {
         className="support-airplane-flight pointer-events-none fixed left-0 top-0 z-[120]"
         data-support-mascot={hasLanded ? "landed-visual" : "flying"}
       >
-        <Image
+        <ResponsivePhoto
           src="/images/mascot/kiashi-support-airplane-v3.webp"
           alt=""
           width={800}
           height={533}
-          priority
           sizes="(max-width: 640px) 176px, 304px"
           className="support-airplane-artwork support-airplane-artwork--flying"
         />

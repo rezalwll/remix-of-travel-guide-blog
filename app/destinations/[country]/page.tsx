@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import ResponsivePhoto from "@/components/media/ResponsivePhoto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Breadcrumbs from "@/components/seo/Breadcrumbs";
@@ -28,5 +28,5 @@ export default async function DestinationArchive({ params }: { params: Promise<{
   const title = continent ? `مقصدهای ${continent.name}` : `راهنمای سفر به ${cities[0]!.country}`;
   const intro = continent?.introduction || `شهرهای منتخب ${cities[0]!.country} با راهنمای زمان سفر، رفت‌وآمد، پرواز و اقامت.`;
   const cards = continent ? continent.countries.map((item) => ({ href: `/destinations/${continent.slug}/${item.slug}`, title: item.name, text: item.about, image: item.heroImage })) : cities.map((item) => ({ href: `/destinations/${item.countrySlug}/${item.citySlug}`, title: item.city, text: item.summary, image: item.heroImage }));
-  return <SeoShell><Breadcrumbs items={[{ label: "خانه", href: "/" }, { label: "مقصدها", href: "/destinations" }, { label: title, href: `/destinations/${country}` }]} /><header className="max-w-3xl"><h1 className="text-3xl font-black sm:text-5xl">{title}</h1><p className="mt-4 leading-8 text-muted-foreground">{intro}</p></header><section className="mt-9 grid gap-5 md:grid-cols-2 lg:grid-cols-3">{cards.map((item) => <Link key={item.href} href={item.href} className="overflow-hidden rounded-2xl border bg-card shadow-sm"><div className="relative aspect-[16/9]"><Image src={item.image} alt={item.title} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover" /></div><div className="p-5"><h2 className="text-xl font-extrabold">{item.title}</h2><p className="mt-2 line-clamp-3 text-sm leading-7 text-muted-foreground">{item.text}</p></div></Link>)}</section></SeoShell>;
+  return <SeoShell><Breadcrumbs items={[{ label: "خانه", href: "/" }, { label: "مقصدها", href: "/destinations" }, { label: title, href: `/destinations/${country}` }]} /><header className="max-w-3xl"><h1 className="text-3xl font-black sm:text-5xl">{title}</h1><p className="mt-4 leading-8 text-muted-foreground">{intro}</p></header><section className="mt-9 grid gap-5 md:grid-cols-2 lg:grid-cols-3">{cards.map((item) => <Link key={item.href} href={item.href} className="overflow-hidden rounded-2xl border bg-card shadow-sm"><div className="relative aspect-[16/9]"><ResponsivePhoto maxWidth={800} src={item.image} alt={item.title} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover" /></div><div className="p-5"><h2 className="text-xl font-extrabold">{item.title}</h2><p className="mt-2 line-clamp-3 text-sm leading-7 text-muted-foreground">{item.text}</p></div></Link>)}</section></SeoShell>;
 }

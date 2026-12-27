@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import ResponsivePhoto from "@/components/media/ResponsivePhoto";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -253,7 +253,7 @@ export default function SupportAssistantPanel({ isOpen, onClose }: { isOpen: boo
               </button>
             ) : (
               <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white shadow-lg shadow-black/10">
-                <Image src="/images/mascot/kiashi-support-airplane-v3.webp" alt="" width={80} height={53} className="h-auto w-[4.25rem]" />
+                <ResponsivePhoto src="/images/mascot/kiashi-support-airplane-v3.webp" alt="" width={80} height={53} sizes="68px" className="h-auto w-[4.25rem]" />
               </span>
             )}
             <div className="min-w-0 flex-1">

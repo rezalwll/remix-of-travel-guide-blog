@@ -1,4 +1,7 @@
 node_modules
+.next
+public/photos
+src/media/photos.generated.json
 dist
 dist-server
 .git

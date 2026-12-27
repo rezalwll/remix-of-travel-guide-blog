@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Image from "next/image";
+import ResponsivePhoto from "@/components/media/ResponsivePhoto";
 import Link from "next/link";
 import { ArrowLeft, CalendarDays, Gauge, MapPin, SunMedium } from "lucide-react";
 import { shortTours } from "@/data/shortTours";
@@ -63,12 +63,13 @@ export default function ShortTourCatalog() {
           {results.map((tour, index) => (
             <article key={tour.slug} className="premium-media-card flex h-full flex-col overflow-hidden rounded-[1.35rem] border bg-card shadow-[var(--shadow-xs)]">
               <Link href={`/tours/${tour.slug}`} className="relative block aspect-[3/2] overflow-hidden bg-muted">
-                <Image
+                <ResponsivePhoto
                   src={tour.images[0]}
                   alt={tour.title}
                   fill
                   sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
-                  priority={index < 3}
+                  priority={index === 0}
+                  maxWidth={800}
                   className="object-cover"
                 />
                 <span className="absolute start-3 top-3 rounded-full bg-white/92 px-3 py-1.5 text-xs font-black text-primary shadow-sm backdrop-blur">

@@ -6,7 +6,7 @@ import {
   useRouter,
   useSearchParams as useNextSearchParams,
 } from "next/navigation";
-import { useCallback, useEffect, useMemo, type AnchorHTMLAttributes, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type AnchorHTMLAttributes, type ReactNode } from "react";
 import { announceRouteNavigationStart } from "@/lib/navigation";
 
 type Destination = string | { pathname?: string; search?: string; hash?: string };
@@ -22,8 +22,21 @@ type LinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
   children?: ReactNode;
 };
 
-export function Link({ to, replace, children, ...props }: LinkProps) {
-  return <NextLink href={destinationToHref(to)} replace={replace} {...props}>{children}</NextLink>;
+export function Link({ to, replace, children, onMouseEnter, onFocus, ...props }: LinkProps) {
+  // Avoid fetching the entire navigation menu alongside the first visible images.
+  const [intent, setIntent] = useState(false);
+  return (
+    <NextLink
+      href={destinationToHref(to)}
+      replace={replace}
+      prefetch={intent ? null : false}
+      onMouseEnter={(event) => { setIntent(true); onMouseEnter?.(event); }}
+      onFocus={(event) => { setIntent(true); onFocus?.(event); }}
+      {...props}
+    >
+      {children}
+    </NextLink>
+  );
 }
 
 type NavLinkState = { isActive: boolean; isPending: boolean };
@@ -40,9 +53,9 @@ export function NavLink({ to, end, className, children, ...props }: NavLinkProps
   const isActive = end ? pathname === targetPath : pathname === targetPath || pathname.startsWith(`${targetPath}/`);
   const state = { isActive, isPending: false };
   return (
-    <NextLink href={href} className={typeof className === "function" ? className(state) : className} {...props}>
+    <Link to={href} className={typeof className === "function" ? className(state) : className} {...props}>
       {typeof children === "function" ? children(state) : children}
-    </NextLink>
+    </Link>
   );
 }
 

@@ -6,8 +6,34 @@ import { MediaRail, PromoBanner, RailItem } from "@/components/media/Cards";
 import MediaFrame from "@/components/media/MediaFrame";
 import { destinationAsset, mediaRegistry, photoLibrary, serviceAsset, tourGuideAsset } from "@/media/library";
 import { seoDestinations, seoRoutes, seoTourLandings } from "@/seo/content";
+import photos from "@/media/photos.generated.json";
 
 describe("travel media registry", () => {
+  it("ships every advertised AVIF and WebP size", () => {
+    for (const { id, widths } of Object.values(photos)) {
+      for (const width of widths) {
+        for (const format of ["avif", "webp"]) {
+          const file = join(process.cwd(), "public", "photos", `${id}-${width}.${format}`);
+          expect(existsSync(file), file).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("loads the hero at high priority and gives lazy cards a preview and small sources", () => {
+    const { container, rerender } = render(<MediaFrame asset={photoLibrary.redMountainLake} priority />);
+    const hero = screen.getByRole("img");
+    expect(hero).toHaveAttribute("loading", "eager");
+    expect(hero).toHaveAttribute("fetchpriority", "high");
+    expect(container.querySelector("source")?.srcset).toContain(".avif");
+    rerender(<MediaFrame asset={photoLibrary.istanbul} maxWidth={400} />);
+    const card = screen.getByRole("img");
+    expect(card).toHaveAttribute("loading", "lazy");
+    expect(card.style.backgroundImage).toContain("data:image/webp;base64,");
+    expect(card.getAttribute("srcset")).toContain(".webp 400w");
+    expect(card.getAttribute("srcset")).not.toContain("800w");
+  });
+
   it("keeps every registered photograph local and present", () => {
     for (const asset of Object.values(photoLibrary)) {
       expect(asset.src.startsWith("/"), asset.id).toBe(true);

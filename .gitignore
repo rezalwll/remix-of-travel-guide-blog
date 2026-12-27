@@ -11,6 +11,8 @@ node_modules
 dist
 dist-server
 .next
+/public/photos/
+/src/media/photos.generated.json
 dist-ssr
 test-results
 playwright-report

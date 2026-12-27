@@ -1,4 +1,4 @@
-import Image from "next/image";
+import ResponsivePhoto from "./ResponsivePhoto";
 import type { MediaAsset } from "@/media/library";
 import TravelScene from "@/components/media/TravelScene";
 
@@ -17,14 +17,15 @@ const overlays = {
   none: "",
   soft: "bg-[linear-gradient(to_top,hsl(213_35%_10%/0.72),hsl(213_35%_10%/0.12)_52%,transparent)]",
   strong: "bg-[linear-gradient(to_top,hsl(213_35%_8%/0.88),hsl(213_35%_8%/0.45)_55%,hsl(213_35%_8%/0.22))]",
-  side: "bg-[linear-gradient(270deg,hsl(213_35%_9%/0.14),hsl(213_35%_9%/0.55)_48%,hsl(213_35%_9%/0.86))]",
-  sideLight: "bg-[linear-gradient(270deg,hsl(213_35%_9%/0.06),hsl(213_35%_9%/0.38)_48%,hsl(213_35%_9%/0.68))]",
+  side: "bg-[linear-gradient(90deg,hsl(213_35%_9%/0.14),hsl(213_35%_9%/0.55)_48%,hsl(213_35%_9%/0.82))]",
+  sideLight: "bg-[linear-gradient(90deg,hsl(213_35%_9%/0.06),hsl(213_35%_9%/0.38)_48%,hsl(213_35%_9%/0.68))]",
 } as const;
 
 export type MediaFrameProps = {
   asset: MediaAsset;
   ratio?: keyof typeof ratios;
   sizes?: string;
+  maxWidth?: number;
   priority?: boolean;
   overlay?: keyof typeof overlays;
   className?: string;
@@ -35,7 +36,7 @@ export type MediaFrameProps = {
 };
 
 /**
- * Single entry point for every visual surface. Photography goes through next/image,
+ * Single entry point for every visual surface. Photography uses prebuilt sizes,
  * branded scenes render as inline SVG, and both share identical framing and overlay.
  */
 export default function MediaFrame({
@@ -43,6 +44,7 @@ export default function MediaFrame({
   ratio = "4/3",
   sizes = "(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw",
   priority = false,
+  maxWidth = priority || ratio === "21/9" ? 1600 : 800,
   overlay = "none",
   className = "",
   imageClassName = "",
@@ -52,13 +54,13 @@ export default function MediaFrame({
   return (
     <div className={`relative isolate overflow-hidden bg-muted ${ratios[ratio]} ${className}`}>
       {asset.kind === "photo" ? (
-        <Image
+        <ResponsivePhoto
           src={asset.src}
           alt={decorative ? "" : asset.alt}
           fill
           sizes={sizes}
           priority={priority}
-          loading={priority ? undefined : "lazy"}
+          maxWidth={maxWidth}
           className={`object-cover ${imageClassName}`}
         />
       ) : (
