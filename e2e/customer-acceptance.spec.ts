@@ -17,8 +17,7 @@ test('anonymous customer can search flights and reach passenger checkout', async
 
 test('tracking and help provide useful invalid and search states', async ({ page }) => {
   await page.route('**/api/order-tracking', async (route) => route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: { code: 'NOT_FOUND', message: 'سفارش با این مشخصات پیدا نشد' } }) }));
-  await page.goto('/track-order', { waitUntil: 'domcontentloaded' });
-  await page.waitForLoadState('networkidle');
+  await page.goto('/track-order');
   const tracker = page.locator('main').last();
   await tracker.getByRole('textbox', { name: 'شناسه سفارش' }).fill('KIA-INVALID');
   await tracker.getByRole('textbox', { name: 'موبایل خریدار' }).fill('09120000000');

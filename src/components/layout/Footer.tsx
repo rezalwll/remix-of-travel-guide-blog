@@ -1,8 +1,6 @@
 import { Link } from '@/lib/router';
 import { Instagram, Send, Headphones, ShieldCheck } from 'lucide-react';
-
-const enamadCode = 'bjKxCbj12Ln3ii5ueRVgxqFzHtKU6Vgq';
-const enamadQuery = `id=9370670&Code=${enamadCode}`;
+import EnamadSeal from './EnamadSeal';
 
 const groups = [
   { title: 'خدمات سفر', links: [['پرواز', '/flights'], ['هتل', '/hotels'], ['تور و زیارت', '/tours'], ['تورهای یک و دو روزه', '/tours/short-trips'], ['قطار', '/trains'], ['اتوبوس', '/buses'], ['ویزا', '/visa'], ['بیمه', '/insurance'], ['CIP و ترانسفر', '/cip']] },
@@ -28,21 +26,7 @@ const Footer = () => <footer className="mt-auto border-t border-white/20 bg-[#F1
           <ShieldCheck className="size-4 shrink-0 text-white" />
           <span>پرداخت امن · پشتیبانی و پیگیری آنلاین سفارش‌ها</span>
         </div>
-        <a
-          href={`https://trustseal.enamad.ir/?${enamadQuery}`}
-          referrerPolicy="origin"
-          target="_blank"
-          aria-label="استعلام نماد اعتماد الکترونیکی کیاشی"
-          className="flex size-[5.5rem] shrink-0 items-center justify-center rounded-xl bg-white p-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white [&>img]:max-h-full [&>img]:max-w-full [&>img]:object-contain"
-        >
-          <img
-            referrerPolicy="origin"
-            src={`https://trustseal.enamad.ir/logo.aspx?${enamadQuery}`}
-            alt=""
-            style={{ cursor: 'pointer' }}
-            {...{ code: enamadCode }}
-          />
-        </a>
+        <EnamadSeal />
       </div>
     </div>
   </div>
