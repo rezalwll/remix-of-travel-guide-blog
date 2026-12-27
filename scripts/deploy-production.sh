@@ -6,6 +6,7 @@ umask 077
 release_sha=${1:?release SHA is required}
 deploy_root=${2:-/opt/kiashi}
 site_url=${3:?production site URL is required}
+image_source=${4:-build}
 
 if [[ ! "$release_sha" =~ ^[0-9a-f]{40}$ ]]; then
   echo "Release SHA must be a full 40-character commit SHA." >&2
@@ -153,10 +154,27 @@ api_image="kiashi:$short_sha"
 web_image="kiashi-web:$short_sha"
 migrate_image="kiashi-migrate:$short_sha"
 
-echo "Building production images for $release_sha."
-docker build --build-arg "SITE_URL=$site_url" --target api --tag "$api_image" .
-docker build --build-arg "SITE_URL=$site_url" --target web --tag "$web_image" .
-docker build --build-arg "SITE_URL=$site_url" --target migrate --tag "$migrate_image" .
+case "$image_source" in
+  prebuilt)
+    for image in "$api_image" "$web_image" "$migrate_image"; do
+      revision=$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")
+      if [[ "$revision" != "$release_sha" ]]; then
+        echo "Unexpected release revision for $image." >&2
+        exit 65
+      fi
+    done
+    ;;
+  build)
+    echo "Building production images for $release_sha."
+    docker build --build-arg "SITE_URL=$site_url" --target api --tag "$api_image" .
+    docker build --build-arg "SITE_URL=$site_url" --target web --tag "$web_image" .
+    docker build --build-arg "SITE_URL=$site_url" --target migrate --tag "$migrate_image" .
+    ;;
+  *)
+    echo "Unknown image source: $image_source" >&2
+    exit 64
+    ;;
+esac
 
 install -d -m 0700 "$backup_dir"
 backup_file="$backup_dir/pre-deploy-$short_sha-$(date -u +%Y%m%dT%H%M%SZ).dump"
