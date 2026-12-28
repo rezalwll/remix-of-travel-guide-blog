@@ -137,10 +137,6 @@
   user-select: none;
 }
 
-.support-airplane-artwork--flying {
-  width: 100%;
-}
-
 .support-airplane-flight {
   width: min(11rem, calc(100vw - 1.5rem));
   will-change: transform;

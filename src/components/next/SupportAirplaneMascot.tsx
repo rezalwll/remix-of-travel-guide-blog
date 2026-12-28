@@ -2,21 +2,69 @@
 
 import ResponsivePhoto from "@/components/media/ResponsivePhoto";
 import { MessageCircleMore, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import SupportAssistantPanel from "@/components/next/SupportAssistantPanel";
 
 const FLIGHT_DURATION_MS = 5_400;
 const GREETING_DURATION_MS = 15_000;
 const PLANE_ASPECT_RATIO = 533 / 800;
 const FLIGHT_INSET = 12;
+const DRAG_THRESHOLD = 6;
+const KEYBOARD_HEIGHT_THRESHOLD = 100;
 
 type Point = { x: number; y: number };
+type Viewport = { width: number; height: number; left: number; top: number; keyboardOpen: boolean };
+type Drag = { pointerId: number; start: Point; origin: Point; moved: boolean };
+
+const defaultPosition = { x: 0, y: 1 };
+const arrowOffsets: Record<string, Point> = {
+  ArrowUp: { x: 0, y: -24 },
+  ArrowDown: { x: 0, y: 24 },
+  ArrowLeft: { x: -24, y: 0 },
+  ArrowRight: { x: 24, y: 0 },
+};
 
 const interpolate = (start: number, end: number, progress: number) => start + ((end - start) * progress);
 
 const smoothstep = (progress: number) => progress * progress * (3 - (2 * progress));
 
 const clamp = (value: number, minimum: number, maximum: number) => Math.max(minimum, Math.min(maximum, value));
+const dockDimensions = (width: number) => width < 640 ? { size: 92, inset: 12 } : { size: 112, inset: 20 };
+
+function getDockBounds(viewport: Viewport) {
+  const { size, inset } = dockDimensions(viewport.width);
+  const padding = Math.min(inset, viewport.width / 4, viewport.height / 4);
+  const buttonSize = Math.min(size, viewport.width - 2 * padding, viewport.height - 2 * padding);
+  return {
+    x: viewport.left + padding,
+    y: viewport.top + padding,
+    width: viewport.width - 2 * padding - buttonSize,
+    height: viewport.height - 2 * padding - buttonSize,
+    buttonSize,
+  };
+}
+
+function isEditing(element: Element | null) {
+  if (!(element instanceof HTMLElement) || element.inputMode === "none") return false;
+  if (element instanceof HTMLInputElement) {
+    return !element.readOnly && /^(text|search|tel|url|email|password|number)$/.test(element.type);
+  }
+  if (element instanceof HTMLTextAreaElement) return !element.readOnly;
+  return element.isContentEditable;
+}
+
+function AirplaneArtwork() {
+  return (
+    <ResponsivePhoto
+      src="/images/mascot/kiashi-support-airplane-v3.webp"
+      alt=""
+      width={800}
+      height={533}
+      sizes="(max-width: 640px) 176px, 304px"
+      className="support-airplane-artwork pointer-events-none w-full"
+    />
+  );
+}
 
 const planeWidthForViewport = (width: number, height: number) => Math.min(
   304,
@@ -75,12 +123,10 @@ const resampleByDistance = (points: Point[], sampleCount: number) => {
 };
 
 export const buildFlightKeyframes = (viewportWidth: number, viewportHeight: number) => {
-  const isMobile = viewportWidth < 640;
   const planeWidth = planeWidthForViewport(viewportWidth, viewportHeight);
   const planeHeight = planeWidth * PLANE_ASPECT_RATIO;
-  const dockButtonSize = isMobile ? 92 : 112;
+  const { size: dockButtonSize, inset: dockInset } = dockDimensions(viewportWidth);
   const dockedWidth = dockButtonSize;
-  const dockInset = isMobile ? 12 : 20;
   const dockedHeight = dockedWidth * PLANE_ASPECT_RATIO;
   const landingPoint = {
     x: dockInset + ((dockButtonSize - dockedWidth) / 2),
@@ -155,78 +201,112 @@ export const buildFlightKeyframes = (viewportWidth: number, viewportHeight: numb
 
 export default function SupportAirplaneMascot() {
   const flightRef = useRef<HTMLDivElement>(null);
-  const dockRef = useRef<HTMLElement>(null);
   const supportButtonRef = useRef<HTMLButtonElement>(null);
+  const dragRef = useRef<Drag | null>(null);
+  const suppressClickRef = useRef(false);
+  const [viewport, setViewport] = useState<Viewport | null>(null);
+  const [dockPosition, setDockPosition] = useState(defaultPosition);
+  const [dragging, setDragging] = useState(false);
   const [hasLanded, setHasLanded] = useState(false);
   const [isGreetingOpen, setIsGreetingOpen] = useState(false);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [hasOpenedPanel, setHasOpenedPanel] = useState(false);
+  const dockBounds = viewport && getDockBounds(viewport);
+  const dockLocation = dockBounds && {
+    x: dockBounds.x + dockBounds.width * dockPosition.x,
+    y: dockBounds.y + dockBounds.height * dockPosition.y,
+  };
 
   useEffect(() => {
-    const land = () => {
-      setHasLanded(true);
-      setIsGreetingOpen(true);
-    };
     const flightElement = flightRef.current;
     if (!flightElement) return;
     let animation: Animation | undefined;
     let landingTimer: number | undefined;
     let landed = false;
-    const updateFlight = () => {
-      const viewport = window.visualViewport;
-      const width = viewport?.width ?? (document.documentElement.clientWidth || window.innerWidth);
-      const height = viewport?.height ?? window.innerHeight;
-      const left = viewport?.offsetLeft ?? 0;
-      const top = viewport?.offsetTop ?? 0;
+    let updateFrame = 0;
+    let unoccludedHeight = window.innerHeight;
+    let layoutWidth = window.innerWidth;
+    let keyboardOpen = false;
+    const visualViewport = window.visualViewport;
+    const touchInput = window.matchMedia("(any-pointer: coarse)").matches;
+    const readViewport = () => {
+      const width = visualViewport?.width ?? (document.documentElement.clientWidth || window.innerWidth);
+      const height = visualViewport?.height ?? window.innerHeight;
+      const left = visualViewport?.offsetLeft ?? 0;
+      const top = visualViewport?.offsetTop ?? 0;
+      if (window.innerWidth !== layoutWidth) {
+        layoutWidth = window.innerWidth;
+        unoccludedHeight = window.innerHeight;
+      }
+
+      const editing = isEditing(document.activeElement);
+      const heightAtNormalScale = height * (visualViewport?.scale ?? 1);
+      // Some mobile browsers resize the layout viewport too. Keep its pre-focus height in that case.
+      const referenceHeight = touchInput ? Math.max(unoccludedHeight, window.innerHeight) : window.innerHeight;
+      const keyboardIsOpen = (editing || keyboardOpen) && referenceHeight - heightAtNormalScale >= KEYBOARD_HEIGHT_THRESHOLD;
+      keyboardOpen = keyboardIsOpen;
+      if (!editing && !keyboardIsOpen) unoccludedHeight = window.innerHeight;
+      if (keyboardIsOpen && dragRef.current) {
+        dragRef.current = null;
+        setDragging(false);
+      }
+      setViewport((previous) => previous?.width === width && previous.height === height
+        && previous.left === left && previous.top === top && previous.keyboardOpen === keyboardIsOpen
+        ? previous : { width, height, left, top, keyboardOpen: keyboardIsOpen });
+      return { width, height, left, top };
+    };
+    const positionFlight = ({ width, height, left, top }: ReturnType<typeof readViewport>) => {
       flightElement.style.width = `${planeWidthForViewport(width, height)}px`;
       flightElement.style.left = `${left}px`;
       flightElement.style.top = `${top}px`;
-      const inset = width < 640 ? 12 : 20;
-      // Keep the hit target aligned with the artwork when the mobile keyboard opens.
-      if (dockRef.current) {
-        dockRef.current.style.left = `${left + inset}px`;
-        dockRef.current.style.bottom = `${window.innerHeight - top - height + inset}px`;
-      }
-      const keyframes = buildFlightKeyframes(width, height);
-      if (landed) {
-        animation?.cancel();
-        flightElement.style.transform = keyframes[keyframes.length - 1].transform;
-      } else if (animation && typeof KeyframeEffect !== "undefined" && animation.effect instanceof KeyframeEffect) {
-        animation.effect.setKeyframes(keyframes);
-      }
-      return keyframes;
+      return buildFlightKeyframes(width, height);
     };
-    const keyframes = updateFlight();
-    const settleWithoutAnimation = () => {
+    const queueViewportUpdate = () => {
+      if (updateFrame) return;
+      updateFrame = window.requestAnimationFrame(() => {
+        updateFrame = 0;
+        const nextViewport = readViewport();
+        if (!landed && !keyboardOpen && typeof KeyframeEffect !== "undefined" && animation?.effect instanceof KeyframeEffect) {
+          animation.effect.setKeyframes(positionFlight(nextViewport));
+        }
+      });
+    };
+    const keyframes = positionFlight(readViewport());
+    const land = () => {
       landed = true;
-      updateFlight();
-      flightElement.style.opacity = "1";
-      land();
+      readViewport();
+      setHasLanded(true);
+      setIsGreetingOpen(true);
     };
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      settleWithoutAnimation();
+      land();
     } else if (typeof flightElement.animate !== "function") {
       flightElement.style.transform = keyframes[0].transform;
-      landingTimer = window.setTimeout(settleWithoutAnimation, FLIGHT_DURATION_MS);
+      landingTimer = window.setTimeout(land, FLIGHT_DURATION_MS);
     } else {
       animation = flightElement.animate(keyframes, {
         duration: FLIGHT_DURATION_MS,
         easing: "linear",
         fill: "forwards",
       });
-      animation.onfinish = settleWithoutAnimation;
+      animation.onfinish = land;
     }
 
-    window.addEventListener("resize", updateFlight);
-    window.visualViewport?.addEventListener("resize", updateFlight);
-    window.visualViewport?.addEventListener("scroll", updateFlight);
+    window.addEventListener("resize", queueViewportUpdate);
+    visualViewport?.addEventListener("resize", queueViewportUpdate);
+    visualViewport?.addEventListener("scroll", queueViewportUpdate);
+    document.addEventListener("focusin", queueViewportUpdate);
+    document.addEventListener("focusout", queueViewportUpdate);
     return () => {
       animation?.cancel();
       window.clearTimeout(landingTimer);
-      window.removeEventListener("resize", updateFlight);
-      window.visualViewport?.removeEventListener("resize", updateFlight);
-      window.visualViewport?.removeEventListener("scroll", updateFlight);
+      window.cancelAnimationFrame(updateFrame);
+      window.removeEventListener("resize", queueViewportUpdate);
+      visualViewport?.removeEventListener("resize", queueViewportUpdate);
+      visualViewport?.removeEventListener("scroll", queueViewportUpdate);
+      document.removeEventListener("focusin", queueViewportUpdate);
+      document.removeEventListener("focusout", queueViewportUpdate);
     };
   }, []);
 
@@ -244,37 +324,101 @@ export default function SupportAirplaneMascot() {
 
   const closePanel = useCallback(() => {
     setIsPanelOpen(false);
-    window.setTimeout(() => supportButtonRef.current?.focus(), 0);
+    window.setTimeout(() => supportButtonRef.current?.focus({ preventScroll: true }), 0);
   }, []);
+
+  const moveDock = (x: number, y: number) => {
+    if (!dockBounds) return;
+    setDockPosition({
+      x: dockBounds.width ? clamp((x - dockBounds.x) / dockBounds.width, 0, 1) : 0,
+      y: dockBounds.height ? clamp((y - dockBounds.y) / dockBounds.height, 0, 1) : 1,
+    });
+  };
+
+  const startDrag = (event: PointerEvent<HTMLButtonElement>) => {
+    if (!event.isPrimary || event.button !== 0 || !dockLocation) return;
+    suppressClickRef.current = false;
+    dragRef.current = {
+      pointerId: event.pointerId,
+      start: { x: event.clientX, y: event.clientY },
+      origin: dockLocation,
+      moved: false,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const dragDock = (event: PointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const dx = event.clientX - drag.start.x;
+    const dy = event.clientY - drag.start.y;
+    if (!drag.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      suppressClickRef.current = true;
+      setDragging(true);
+      setIsGreetingOpen(false);
+    }
+    moveDock(drag.origin.x + dx, drag.origin.y + dy);
+  };
+
+  const finishDrag = (event: PointerEvent<HTMLButtonElement>) => {
+    if (dragRef.current?.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    setDragging(false);
+  };
+
+  const releaseDock = (event: PointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const distance = Math.hypot(event.clientX - drag.start.x, event.clientY - drag.start.y);
+    finishDrag(event);
+    if (drag.moved || distance >= DRAG_THRESHOLD) {
+      suppressClickRef.current = true;
+    } else if (event.pointerType === "touch") {
+      // A quick tap after a swipe can arrive without a browser-generated click.
+      suppressClickRef.current = true;
+      openPanel();
+    }
+  };
+
+  const moveDockWithKeys = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const offset = arrowOffsets[event.key];
+    if (!offset || !dockLocation) return;
+    event.preventDefault();
+    setIsGreetingOpen(false);
+    moveDock(dockLocation.x + offset.x, dockLocation.y + offset.y);
+  };
 
   return (
     <>
-      <div
-        ref={flightRef}
-        aria-hidden="true"
-        className="support-airplane-flight pointer-events-none fixed left-0 top-0 z-[120]"
-        data-support-mascot={hasLanded ? "landed-visual" : "flying"}
-      >
-        <ResponsivePhoto
-          src="/images/mascot/kiashi-support-airplane-v3.webp"
-          alt=""
-          width={800}
-          height={533}
-          sizes="(max-width: 640px) 176px, 304px"
-          className="support-airplane-artwork support-airplane-artwork--flying"
-        />
-      </div>
+      {!hasLanded && (
+        <div
+          ref={flightRef}
+          aria-hidden="true"
+          hidden={viewport?.keyboardOpen}
+          className="support-airplane-flight pointer-events-none fixed left-0 top-0 z-[120]"
+          data-support-mascot="flying"
+        >
+          <AirplaneArtwork />
+        </div>
+      )}
 
-      {hasLanded && !isPanelOpen ? (
+      {hasLanded && !isPanelOpen && !viewport?.keyboardOpen ? (
         <aside
-          ref={dockRef}
           aria-label="پشتیبان کیاشی"
-          className="support-airplane-dock fixed bottom-3 left-3 z-[121] flex items-end gap-2 sm:bottom-5 sm:left-5"
+          className="support-airplane-dock fixed z-[121]"
+          style={dockLocation && dockBounds ? {
+            left: dockLocation.x,
+            top: dockLocation.y,
+            width: dockBounds.buttonSize,
+            height: dockBounds.buttonSize,
+          } : undefined}
           data-support-mascot="landed"
         >
           {isGreetingOpen ? (
             <div
-              className="support-airplane-greeting relative mb-20 w-[min(14rem,calc(100vw-7rem))] rounded-2xl border border-primary/20 bg-white/95 p-2.5 shadow-[0_12px_36px_rgb(115_20_12/0.18)] backdrop-blur-md sm:mb-24 sm:w-60"
+              className="support-airplane-greeting absolute bottom-[calc(100%-0.75rem)] left-0 w-[min(14rem,calc(100vw-7rem))] rounded-2xl border border-primary/20 bg-white/95 p-2.5 shadow-[0_12px_36px_rgb(115_20_12/0.18)] backdrop-blur-md sm:bottom-[calc(100%-1rem)] sm:w-60"
               role="status"
               aria-live="polite"
             >
@@ -304,12 +448,21 @@ export default function SupportAirplaneMascot() {
           <button
             ref={supportButtonRef}
             type="button"
-            className="support-airplane-button absolute bottom-0 left-0 size-[5.75rem] rounded-[2rem] focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4 sm:size-28"
+            className={`support-airplane-button grid size-full touch-none select-none place-items-center rounded-[2rem] focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4 ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
             aria-label="بازکردن دستیار پشتیبانی کیاشی"
             aria-expanded={isPanelOpen}
-            onClick={openPanel}
+            aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
+            onPointerDown={startDrag}
+            onPointerMove={dragDock}
+            onPointerUp={releaseDock}
+            onPointerCancel={finishDrag}
+            onLostPointerCapture={finishDrag}
+            onKeyDown={moveDockWithKeys}
+            onClick={(event) => {
+              if (!suppressClickRef.current || event.detail === 0) openPanel();
+            }}
           >
-            <span className="sr-only">پشتیبان کیاشی</span>
+            <AirplaneArtwork />
           </button>
         </aside>
       ) : null}
