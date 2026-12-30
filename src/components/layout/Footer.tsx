@@ -30,5 +30,11 @@ const Footer = () => <footer className="mt-auto border-t border-white/20 bg-[#F1
       </div>
     </div>
   </div>
+  <div className="rycode-credit bg-foreground py-3 pe-28 ps-4 text-center text-[13px] font-normal leading-[1.9] tracking-normal text-white min-[460px]:px-4" lang="fa" dir="rtl">
+    <span className="whitespace-nowrap">طراحی و توسعه توسط</span>{' '}
+    <a href="https://rycode.ir/" target="_blank" rel="noopener noreferrer" className="whitespace-nowrap hover:underline hover:underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
+      <strong className="font-bold"><span className="text-[#3498db]">رای</span>کد | <bdi dir="ltr" lang="en" className="tracking-[0.04em]"><span className="text-[#3498db]">RY</span>CODE</bdi></strong>
+    </a>
+  </div>
 </footer>;
 export default Footer;
