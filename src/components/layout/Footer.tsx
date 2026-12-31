@@ -22,7 +22,7 @@ const Footer = () => <footer className="mt-auto border-t border-white/20 bg-grad
     <div className="mt-8 flex flex-wrap items-center justify-between gap-x-1.5 gap-y-3 border-t border-white/20 pt-6 text-xs text-white sm:gap-x-6">
       <span className="rycode-credit whitespace-nowrap text-right text-[11px] font-normal min-[360px]:text-xs" lang="fa" dir="rtl">
         طراحی و توسعه توسط{' '}
-        <a href="https://rycode.ir/" target="_blank" rel="noopener noreferrer" className="text-xs font-bold hover:underline hover:underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 min-[360px]:text-[13px] [&_span]:text-[#3498db] [&_span]:[text-shadow:0_0_2px_#001528,0_0_1px_#001528]">
+        <a href="https://rycode.ir/" target="_blank" rel="noopener noreferrer" className="text-xs font-bold hover:underline hover:underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 min-[360px]:text-[13px] [&_span]:text-[#8bd1ff] [&_span]:[text-shadow:0_1px_2px_#512021]">
           <span>رای</span>کد | <bdi dir="ltr" lang="en" className="tracking-[0.04em]"><span>RY</span>CODE</bdi>
         </a>
       </span>
