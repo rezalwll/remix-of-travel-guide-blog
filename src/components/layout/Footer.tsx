@@ -9,7 +9,7 @@ const groups = [
   { title: 'کشف و محتوا', links: [['مقصدهای محبوب', '/destinations'], ['مجله سفر', '/blog'], ['مسیرهای پرطرفدار', '/routes'], ['آمادگی سفر', '/travel-preparation']] },
 ];
 
-const Footer = () => <footer className="mt-auto border-t border-white/20 bg-[#F12613] text-white shadow-[0_-18px_60px_rgb(223_48_28/0.24)]">
+const Footer = () => <footer className="mt-auto border-t border-white/20 bg-gradient-to-b from-[#F12613] to-[#C92010] text-white shadow-[0_-18px_60px_rgb(223_48_28/0.24)]">
   <div className="container-page py-12 sm:py-16">
     <div className="grid gap-10 lg:grid-cols-[minmax(11rem,1.1fr)_minmax(0,4fr)]">
       <div>
@@ -19,9 +19,15 @@ const Footer = () => <footer className="mt-auto border-t border-white/20 bg-[#F1
       </div>
       <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4">{groups.map((group) => <div key={group.title} className="min-w-0"><h2 className="mb-4 text-sm font-black text-white">{group.title}</h2><ul className="space-y-3">{group.links.map(([label, to]) => <li key={to}><Link to={to} className="text-sm text-white/72 transition-colors hover:text-white">{label}</Link></li>)}</ul></div>)}</div>
     </div>
-    <div className="mt-8 grid gap-4 border-t border-white/20 pt-6 text-xs text-white/70 sm:grid-cols-[1fr_auto] sm:items-center">
-      <span>© {new Date().getFullYear()} کیاشی — سامانه رزرو و برنامه‌ریزی سفر</span>
-      <div className="flex items-center justify-between gap-4 sm:justify-end">
+    <div className="mt-8 flex flex-wrap items-center justify-between gap-x-1.5 gap-y-3 border-t border-white/20 pt-6 text-xs text-white sm:gap-x-6">
+      <span className="rycode-credit whitespace-nowrap text-right text-[11px] font-normal min-[360px]:text-xs" lang="fa" dir="rtl">
+        طراحی و توسعه توسط{' '}
+        <a href="https://rycode.ir/" target="_blank" rel="noopener noreferrer" className="text-xs font-bold hover:underline hover:underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 min-[360px]:text-[13px] [&_span]:text-[#3498db] [&_span]:[text-shadow:0_0_2px_#001528,0_0_1px_#001528]">
+          <span>رای</span>کد | <bdi dir="ltr" lang="en" className="tracking-[0.04em]"><span>RY</span>CODE</bdi>
+        </a>
+      </span>
+      <span>© {new Date().getFullYear()} کیاشی<span className="hidden sm:inline"> — سامانه رزرو و برنامه‌ریزی سفر</span></span>
+      <div className="flex w-full items-center justify-between gap-4 lg:w-auto">
         <div className="flex items-center gap-2">
           <ShieldCheck className="size-4 shrink-0 text-white" />
           <span>پرداخت امن · پشتیبانی و پیگیری آنلاین سفارش‌ها</span>
@@ -29,12 +35,6 @@ const Footer = () => <footer className="mt-auto border-t border-white/20 bg-[#F1
         <EnamadSeal />
       </div>
     </div>
-  </div>
-  <div className="rycode-credit bg-foreground py-3 pe-28 ps-4 text-center text-[13px] font-normal leading-[1.9] tracking-normal text-white min-[460px]:px-4" lang="fa" dir="rtl">
-    <span className="whitespace-nowrap">طراحی و توسعه توسط</span>{' '}
-    <a href="https://rycode.ir/" target="_blank" rel="noopener noreferrer" className="whitespace-nowrap hover:underline hover:underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
-      <strong className="font-bold"><span className="text-[#3498db]">رای</span>کد | <bdi dir="ltr" lang="en" className="tracking-[0.04em]"><span className="text-[#3498db]">RY</span>CODE</bdi></strong>
-    </a>
   </div>
 </footer>;
 export default Footer;
